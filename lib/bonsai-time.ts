@@ -1,5 +1,5 @@
-// All Biostacja milestones use calendar days in Europe/Warsaw.
-// One confirmed check-in per crop and local calendar day.
+// All Biostacja milestones use operational days in Europe/Warsaw.
+// One confirmed check-in per crop, from 02:00 until 02:00 the following day.
 const TIME_ZONE = "Europe/Warsaw"
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE,
@@ -63,13 +63,14 @@ export function isValidDay(value: unknown): value is string {
     addDays(value, 0) === value
 }
 
-/** A check-in is available all day, once per active crop on the local date. */
+/** Before 02:00 local time, the previous operational day is still open. */
 export function currentCheckInDay(now: Date): string {
-  return dateKey(now)
+  const today = dateKey(now)
+  return warsawParts(now).hour < 2 ? addDays(today, -1) : today
 }
 
 export function currentPlantingDay(now: Date): string {
-  return dateKey(now)
+  return currentCheckInDay(now)
 }
 
 function eveningStartUtcMillis(day: string): number {
