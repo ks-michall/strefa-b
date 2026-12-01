@@ -291,10 +291,10 @@ export default function BohaterowiePage(){
         </div>:
         <section className="sb-heroes-feed" aria-label="Historie dobrych czynów">
           {shown.map(item=><article className="sb-heroes-card" key={item.id}>
-            <AvatarFace name={displayName(item.person)} avatar={avatars[item.person]} size={52}/>
+            <AvatarFace name={item.person} avatar={avatars[item.person]} size={52}/>
             <div className="sb-heroes-card-body">
               <div className="sb-heroes-card-top">
-                <h2>{item.person}</h2>
+                <h2>{displayName(item.person)}</h2>
                 {isRecent(item)&&<span className="sb-heroes-new">Nowe</span>}
               </div>
               <p className="sb-heroes-card-message">{item.message}</p>
