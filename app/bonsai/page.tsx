@@ -300,7 +300,7 @@ export default function BonsaiPage() {
             {checked
               ? <div className="sb-bio-mission-complete" role="status">
                   <strong>✓ Dzisiejszy nawyk potwierdzony!</strong>
-                  <span>Możesz wrócić do tej misji jutro.</span>
+                  <span>Kolejny dzień uprawy rozpocznie się o 2:00 w nocy.</span>
                 </div>
               : eligible
                 ? <button type="button" onClick={()=>void markDone(tree.id)} disabled={busy}
@@ -385,7 +385,7 @@ export default function BonsaiPage() {
           style={{ padding: 12, borderRadius: 12, width: "100%", marginBottom: 14 }}>
           {cues.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
-        <p style={{ color: "#537565", fontSize: 13 }}>Wykonaj nawyk o wybranej porze. Potwierdź go raz dziennie, gdy rzeczywiście zrobisz opisane zadanie.</p>
+        <p style={{ color: "#537565", fontSize: 13 }}>Wykonaj nawyk o wybranej porze. Potwierdź go raz dziennie, gdy rzeczywiście zrobisz opisane zadanie. Dzień uprawy kończy się o 2:00 w nocy.</p>
         <button disabled={!canPlant || busy} style={{ ...button, opacity: canPlant && !busy ? 1 : .55, cursor: canPlant && !busy ? "pointer" : "not-allowed" }}
           onClick={plantTree}>{trees.length === 0 ? "Rozpoczynam pierwszą uprawę" : "Rozpoczynam kolejną uprawę"}</button>
         {!canPlant && newTreeDay && activeTrees.length < 2 && <p style={{ color: "#527460" }}>Nową uprawę możesz rozpocząć od {readableDate(newTreeDay)}.</p>}
@@ -436,7 +436,7 @@ export default function BonsaiPage() {
       <p className="sb-bio-footer" style={{ fontSize: 12, lineHeight: 1.6, marginTop: 20 }}>
         Uprawy i potwierdzenia zapisują się na Twoim koncie i synchronizują między urządzeniami.
         Wychowawca może zobaczyć wybrane nawyki i dni ich wykonania.
-        O godzinie potwierdzenia decyduje zegar serwera.
+        Dzień Biostacji kończy się o 2:00 w nocy (czas polski). Do tej godziny możesz jeszcze potwierdzić nawyk z poprzedniego dnia. O godzinie potwierdzenia decyduje zegar serwera.
       </p>
     </div>
   </main>
