@@ -28,6 +28,7 @@ export async function POST(request:NextRequest){
     return serve({action,stage:data.stage,option:data.option})
   if(action==="personal"&&Number.isInteger(data.round)&&typeof data.option==="string")
     return serve({action,round:data.round,option:data.option})
+  if(action==="chemistry"&&typeof data.ml==="number"&&Number.isFinite(data.ml)&&data.ml>0&&data.ml<=100000)return serve({action,ml:data.ml})
   if(action==="share"&&typeof data.clue==="string")return serve({action,clue:data.clue})
   if(action==="threshold"&&typeof data.stage==="string"&&Number.isSafeInteger(data.food)&&Number.isSafeInteger(data.morale))
     return serve({action,stage:data.stage,food:data.food,morale:data.morale})

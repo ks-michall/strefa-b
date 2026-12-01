@@ -1,6 +1,7 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
-import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation} from "../../lib/season-view"
+import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask} from "../../lib/season-view"
+import {ChemistryMission} from "../../components/chemistry-mission"
 
 const time=(n:number)=>new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(n))
 function SceneImage({id,alt}:{id:string;alt:string}){
@@ -27,7 +28,7 @@ function MapBoard({locations}:{locations:SeasonLocation[]}){
  <small>Położenie jest orientacyjne, nie jest to gotowa mapa świata.</small>
  </section>
 }
-function EventCard({e,busy,act,now}:{e:SeasonEvent;busy:boolean;act:(a:Record<string,unknown>)=>void;now:number}){
+function EventCard({e,busy,act,now,chemistry}:{e:SeasonEvent;busy:boolean;act:(a:Record<string,unknown>)=>void;now:number;chemistry?:ChemistryTask}){
  const vote=e.vote,p=e.personal
  return <article className="sb-season-card" id={"etap-"+e.id}>
  <SceneImage id={e.asset} alt="Ilustracja wydarzenia"/>
@@ -37,6 +38,7 @@ function EventCard({e,busy,act,now}:{e:SeasonEvent;busy:boolean;act:(a:Record<st
  {e.scene.map((t,i)=><p key={i}>{t}</p>)}
  {e.images&&e.images.length>1&&<div className="sb-season-image-strip">{e.images.filter(id=>id!==e.asset).map(id=><SceneImage key={id} id={id} alt="Odkrycie związane z wydarzeniem"/>)}</div>}
  {e.forcedMessage&&<p className="sb-season-note">{e.forcedMessage}</p>}
+ {chemistry&&<ChemistryMission task={chemistry} busy={busy} act={act}/>}
  {vote&&<section className="sb-season-decision">
  <p className="sb-season-kicker">DECYZJA SPOŁECZNOŚCI</p>
  <h3>{vote.prompt}</h3>
@@ -75,7 +77,7 @@ export default function BezdrozaPage(){
  <nav className="sb-season-tabs" aria-label="Widok Bezdroży">{([["events","Wydarzenia"],["map","Mapa"],["journal","Mój dziennik"]] as const).map(([id,label])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
  {tab==="events"&&<>
  {view.ending&&<article className="sb-season-card"><div className="sb-season-card-body"><p className="sb-season-kicker">KONIEC SEZONU 01</p><h2>{view.ending.title}</h2><p>{view.ending.text}</p>{view.ending.epilogue.map((t,i)=><p key={i}>{t}</p>)}</div></article>}
- {[...view.events].reverse().map(e=><EventCard key={e.id} e={e} busy={busy} act={act} now={now}/>)}
+ {[...view.events].reverse().map(e=><EventCard key={e.id} e={e} busy={busy} act={act} now={now} chemistry={e.id==="02"?view.chemistry:undefined}/>)}
  <article className="sb-season-card"><SceneImage id={view.prolog.image} alt="Wejście do schronienia w lesie"/><div className="sb-season-card-body"><p className="sb-season-kicker">PROLOG</p><h2>{view.prolog.title}</h2>{view.prolog.text.map((t,i)=><p key={i}>{t}</p>)}<p className="sb-season-cliff">{view.prolog.last}</p></div></article>
  </>}
  {tab==="map"&&<MapBoard locations={view.locations}/>}
