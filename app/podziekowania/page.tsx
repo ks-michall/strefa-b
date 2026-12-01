@@ -13,6 +13,9 @@ type Report = {
 }
 type FeedView = "recent"|"received"|"given"
 
+// Keep the account identifier unchanged for storage, limits and filtering.
+function displayName(name:string){return name==="Kacper"?"Pan Kacper":name}
+
 const monthParts = new Intl.DateTimeFormat("pl-PL",{
   timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",
 })
@@ -228,7 +231,7 @@ export default function BohaterowiePage(){
         <div>
           <p className="sb-small-label">✨ DOBRA HISTORIA TYGODNIA • ŻYCIE STREFY B</p>
           <p className="sb-heroes-story-text">„{weeklyStory.message}”</p>
-          <span>{weeklyStory.person} <span aria-hidden="true">·</span> zauważone przez {weeklyStory.author}</span>
+          <span>{displayName(weeklyStory.person)} <span aria-hidden="true">·</span> zauważone przez {displayName(weeklyStory.author)}</span>
         </div>
         <AvatarFace name={weeklyStory.person} avatar={avatars[weeklyStory.person]} size={62}/>
       </section>}
@@ -291,11 +294,11 @@ export default function BohaterowiePage(){
             <AvatarFace name={item.person} avatar={avatars[item.person]} size={52}/>
             <div className="sb-heroes-card-body">
               <div className="sb-heroes-card-top">
-                <h2>{item.person}</h2>
+                <h2>{displayName(item.person)}</h2>
                 {isRecent(item)&&<span className="sb-heroes-new">Nowe</span>}
               </div>
               <p className="sb-heroes-card-message">{item.message}</p>
-              <p className="sb-heroes-card-details">Zauważył(a): {item.author} · {formatDate(item.created_at)}</p>
+              <p className="sb-heroes-card-details">Zauważył(a): {displayName(item.author)} · {formatDate(item.created_at)}</p>
               <div className="sb-heroes-actions">
                 {canDelete(item,currentUser)&&<button type="button" onClick={()=>void remove(item)}>Usuń</button>}
                 {item.author!==currentUser && !isAdmin &&
@@ -319,7 +322,7 @@ export default function BohaterowiePage(){
         {reports.length===0?<p>Brak nierozpatrzonych zgłoszeń.</p>:
           reports.map(row=><div key={row.id} className="sb-heroes-report">
             <p>Wpis: {items.find(item=>item.id===row.thank_id)?.message||"Wpis nie jest już widoczny"}</p>
-            <small>Zgłosił(a) {row.reporter} · {formatDate(row.created_at)}</small>
+            <small>Zgłosił(a) {displayName(row.reporter)} · {formatDate(row.created_at)}</small>
             {row.reason&&<p>Powód: {row.reason}</p>}
             <div className="sb-heroes-actions">
               <button type="button" onClick={()=>void reviewReport(row,"dismiss")}>Zamknij zgłoszenie</button>
@@ -341,7 +344,7 @@ export default function BohaterowiePage(){
         <select id="hero-person" value={person} onChange={event=>setPerson(event.target.value)}>
           <option value="">Wybierz osobę</option>
           {sortedStudents.filter(name=>name!==currentUser).map(name=>
-            <option value={name} key={name}>{name}</option>)}
+            <option value={name} key={name}>{displayName(name)}</option>)}
         </select>
         <label htmlFor="hero-message">Co godnego uwagi zrobiła ta osoba?</label>
         <textarea id="hero-message" value={message} onChange={event=>setMessage(event.target.value)}
