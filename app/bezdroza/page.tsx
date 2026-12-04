@@ -20,7 +20,6 @@ function GoalBoard({goal,totals}:{goal:NextGoal;totals:SeasonView["totals"]}){
  </div>
  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}}><small>{missing===0?"✓ Cel osiągnięty":"Brakuje "+missing+" pkt"}</small><Link href={row.href} style={{color:row.color,fontSize:13,fontWeight:700}}>{row.action} ↗</Link></div>
  </div>})}
- <p className="sb-season-note" style={{borderTop:"1px solid #41685a",paddingTop:12,margin:"18px 0 0"}}>{ready?"Zapasy gotowe. Oczekujemy na aktualizację wydarzeń.":"Kolejny rozdział odblokuje się automatycznie, gdy osiągniemy oba cele."}</p>
  </section>
 }
 function SceneImage({id,alt}:{id:string;alt:string}){
