@@ -1,9 +1,29 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
-import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask} from "../../lib/season-view"
+import Link from "next/link"
+import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask,type NextGoal} from "../../lib/season-view"
 import {ChemistryMission} from "../../components/chemistry-mission"
 
 const time=(n:number)=>new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(n))
+function GoalBoard({goal,totals,now}:{goal:NextGoal;totals:SeasonView["totals"];now:number}){
+ const ready=totals.food>=goal.food&&totals.morale>=goal.morale
+ const waiting=now<goal.earliestAt
+ return <section aria-labelledby="sb-next-goal" style={{background:"#142630",border:"1px solid #41685a",borderRadius:18,padding:"18px 20px",margin:"16px 0 20px"}}>
+ <p className="sb-season-kicker">RAPORT ZAPASÓW / WSPÓLNA MISJA</p>
+ <h2 id="sb-next-goal">Przygotowania do dalszej wyprawy<span className="sb-green-dot">.</span></h2>
+ <p style={{margin:"0 0 18px"}}>{ready?"Zebraliśmy potrzebne zasoby.":"Uzupełnijmy zapasy i zadbajmy o morale, żeby ruszyć dalej."}</p>
+ {([{label:"Żywność",value:totals.food,target:goal.food,color:"#c5ef9b",href:"/bonsai",action:"Przejdź do Biostacji"},{label:"Morale",value:totals.morale,target:goal.morale,color:"#9ec5e9",href:"/podziekowania",action:"Przejdź do Biuletynu"}]).map(row=>{
+ const missing=Math.max(0,row.target-row.value),percent=row.target===0?100:Math.min(100,row.value/row.target*100)
+ return <div key={row.label} style={{marginTop:16}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,fontSize:15,fontWeight:700}}><span>{row.label}</span><span style={{color:row.color,fontVariantNumeric:"tabular-nums"}}>{row.value} / {row.target}</span></div>
+ <div role="progressbar" aria-label={row.label} aria-valuemin={0} aria-valuemax={Math.max(1,row.target)} aria-valuenow={row.target===0?1:Math.min(row.value,row.target)} aria-valuetext={row.value+" z "+row.target} style={{height:11,background:"#0b1622",borderRadius:99,overflow:"hidden",margin:"8px 0"}}>
+ <div style={{width:percent+"%",height:"100%",background:row.color,borderRadius:99,transition:"width .25s ease"}}/>
+ </div>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}}><small>{missing===0?"✓ Cel osiągnięty":"Brakuje "+missing+" pkt"}</small><Link href={row.href} style={{color:row.color,fontSize:13,fontWeight:700}}>{row.action} ↗</Link></div>
+ </div>})}
+ <p className="sb-season-note" style={{borderTop:"1px solid #41685a",paddingTop:12,margin:"18px 0 0"}}>{waiting?(ready?"Zapasy gotowe. Kolejny rozdział najwcześniej: ":"Najbliższe wydarzenie może rozpocząć się najwcześniej: ")+time(goal.earliestAt)+".":ready?"Zapasy gotowe. Oczekujemy na aktualizację wydarzeń.":"Pracujmy razem nad obydwoma celami. Zasoby aktualizują się automatycznie."}</p>
+ </section>
+}
 function SceneImage({id,alt}:{id:string;alt:string}){
  const [failed,setFailed]=useState(false)
  if(failed)return null
@@ -74,6 +94,7 @@ export default function BezdrozaPage(){
  {!view?<p>Łączymy się ze Strefą B…</p>:<>
  <div className="sb-season-resources"><div><small>ŻYWNOŚĆ</small><strong>{view.totals.food}</strong></div><div><small>MORALE</small><strong>{view.totals.morale}</strong></div><div><small>ODKRYTE MIEJSCA</small><strong>{view.locations.length}</strong></div></div>
  {!view.prolog?<p>Odprawa rozpocznie się 2 grudnia o 9:30.</p>:<>
+ {view.nextGoal&&<GoalBoard goal={view.nextGoal} totals={view.totals} now={now}/> }
  <nav className="sb-season-tabs" aria-label="Widok Bezdroży">{([["events","Wydarzenia"],["map","Mapa"],["journal","Mój dziennik"]] as const).map(([id,label])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
  {tab==="events"&&<>
  {view.ending&&<article className="sb-season-card"><div className="sb-season-card-body"><p className="sb-season-kicker">KONIEC SEZONU 01</p><h2>{view.ending.title}</h2><p>{view.ending.text}</p>{view.ending.epilogue.map((t,i)=><p key={i}>{t}</p>)}</div></article>}
