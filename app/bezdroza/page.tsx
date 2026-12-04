@@ -1,16 +1,15 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
 import Link from "next/link"
-import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask,type NextGoal} from "../../lib/season-view"
+import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask,type NextGoal,type AfterVote} from "../../lib/season-view"
 import {ChemistryMission} from "../../components/chemistry-mission"
 
 const time=(n:number)=>new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(n))
-function GoalBoard({goal,totals}:{goal:NextGoal;totals:SeasonView["totals"]}){
- const ready=totals.food>=goal.food&&totals.morale>=goal.morale
+function GoalBoard({goal,totals,briefing}:{goal:NextGoal;totals:SeasonView["totals"];briefing?:AfterVote}){
  return <section aria-labelledby="sb-next-goal" style={{background:"#142630",border:"1px solid #41685a",borderRadius:18,padding:"18px 20px",margin:"16px 0 20px"}}>
  <p className="sb-season-kicker">RAPORT ZAPASÓW / WSPÓLNA MISJA</p>
- <h2 id="sb-next-goal">Przygotowania do dalszej wyprawy<span className="sb-green-dot">.</span></h2>
- <p style={{margin:"0 0 18px"}}>{ready?"Zebraliśmy potrzebne zasoby.":"Uzupełnijmy zapasy i zadbajmy o morale, żeby ruszyć dalej."}</p>
+ {briefing&&<DiscoveryBriefing briefing={briefing}/>}
+ <h2 id="sb-next-goal">{briefing?.goalTitle??"Przygotowania do dalszego działania"}<span className="sb-green-dot">.</span></h2>
  {([{label:"Żywność",value:totals.food,target:goal.food,color:"#c5ef9b",href:"/bonsai",action:"Przejdź do Biostacji"},{label:"Morale",value:totals.morale,target:goal.morale,color:"#9ec5e9",href:"/podziekowania",action:"Przejdź do Biuletynu"}]).map(row=>{
  const missing=Math.max(0,row.target-row.value),percent=row.target===0?100:Math.min(100,row.value/row.target*100)
  return <div key={row.label} style={{marginTop:16}}>
@@ -21,6 +20,9 @@ function GoalBoard({goal,totals}:{goal:NextGoal;totals:SeasonView["totals"]}){
  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}}><small>{missing===0?"✓ Cel osiągnięty":"Brakuje "+missing+" pkt"}</small><Link href={row.href} style={{color:row.color,fontSize:13,fontWeight:700}}>{row.action} ↗</Link></div>
  </div>})}
  </section>
+}
+function DiscoveryBriefing({briefing}:{briefing:AfterVote}){
+ return <div style={{margin:"0 0 22px"}}><h2>{briefing.title}<span className="sb-green-dot">.</span></h2>{briefing.text.map((line,i)=><p key={i}>{line}</p>)}<div style={{borderRadius:12,overflow:"hidden"}}><SceneImage id={briefing.asset} alt="Odkryte skafandry ochronne w magazynie"/></div></div>
 }
 function SceneImage({id,alt}:{id:string;alt:string}){
  const [failed,setFailed]=useState(false)
@@ -46,7 +48,7 @@ function MapBoard({locations}:{locations:SeasonLocation[]}){
  <small>Położenie jest orientacyjne, nie jest to gotowa mapa świata.</small>
  </section>
 }
-function EventCard({e,busy,act,now,chemistry}:{e:SeasonEvent;busy:boolean;act:(a:Record<string,unknown>)=>void;now:number;chemistry?:ChemistryTask}){
+function EventCard({e,busy,act,now,chemistry,briefingInGoal}:{e:SeasonEvent;busy:boolean;act:(a:Record<string,unknown>)=>void;now:number;chemistry?:ChemistryTask;briefingInGoal:boolean}){
  const vote=e.vote,p=e.personal
  return <article className="sb-season-card" id={"etap-"+e.id}>
  <SceneImage id={e.asset} alt="Ilustracja wydarzenia"/>
@@ -66,6 +68,7 @@ function EventCard({e,busy,act,now,chemistry}:{e:SeasonEvent;busy:boolean;act:(a
  <details className="sb-season-note"><summary>Zasada rozstrzygania remisu</summary><p>{vote.tiePriority.map(id=>vote.options.find(o=>o.id===id)?.label).join(" → ")}</p></details>
  </>}
  </section>}
+ {e.afterVote&&!briefingInGoal&&<section className="sb-season-decision"><DiscoveryBriefing briefing={e.afterVote}/></section>}
  {p&&<section className="sb-season-personal">
  <p className="sb-season-kicker">TYLKO DLA CIEBIE / EPIZOD {p.round}/4</p>
  <h3>{p.title}</h3><p>{p.scene}</p>
@@ -92,11 +95,11 @@ export default function BezdrozaPage(){
  {!view?<p>Łączymy się ze Strefą B…</p>:<>
  <div className="sb-season-resources"><div><small>ŻYWNOŚĆ</small><strong>{view.totals.food}</strong></div><div><small>MORALE</small><strong>{view.totals.morale}</strong></div><div><small>ODKRYTE MIEJSCA</small><strong>{view.locations.length}</strong></div></div>
  {!view.prolog?<p>Odprawa rozpocznie się 2 grudnia o 9:30.</p>:<>
- {view.nextGoal&&<GoalBoard goal={view.nextGoal} totals={view.totals}/> }
+ {view.nextGoal&&<GoalBoard goal={view.nextGoal} totals={view.totals} briefing={view.events.find(e=>e.id===view.current)?.afterVote}/> }
  <nav className="sb-season-tabs" aria-label="Widok Bezdroży">{([["events","Wydarzenia"],["map","Mapa"],["journal","Mój dziennik"]] as const).map(([id,label])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
  {tab==="events"&&<>
  {view.ending&&<article className="sb-season-card"><div className="sb-season-card-body"><p className="sb-season-kicker">KONIEC SEZONU 01</p><h2>{view.ending.title}</h2><p>{view.ending.text}</p>{view.ending.epilogue.map((t,i)=><p key={i}>{t}</p>)}</div></article>}
- {[...view.events].reverse().map(e=><EventCard key={e.id} e={e} busy={busy} act={act} now={now} chemistry={e.id==="02"?view.chemistry:undefined}/>)}
+ {[...view.events].reverse().map(e=><EventCard key={e.id} e={e} busy={busy} act={act} now={now} chemistry={e.id==="02"?view.chemistry:undefined} briefingInGoal={!!view.nextGoal&&e.id===view.current}/>)}
  <article className="sb-season-card"><SceneImage id={view.prolog.image} alt="Wejście do schronienia w lesie"/><div className="sb-season-card-body"><p className="sb-season-kicker">PROLOG</p><h2>{view.prolog.title}</h2>{view.prolog.text.map((t,i)=><p key={i}>{t}</p>)}<p className="sb-season-cliff">{view.prolog.last}</p></div></article>
  </>}
  {tab==="map"&&<MapBoard locations={view.locations}/>}
