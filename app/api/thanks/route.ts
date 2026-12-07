@@ -31,12 +31,13 @@ export async function GET(request:NextRequest){
     const data=await classThanksService({action:"list",actor:session.name})
     const all=Array.isArray(data.thanks)?data.thanks:[]
     const visible=all.filter((item:unknown):item is {
-      id:string;author:string;person:string;message:string;created_at:string;deleted:boolean
+      id:string;author:string;person:string;message:string;created_at:string;deleted:boolean;hidden?:boolean
     }=>!!item&&typeof item==="object"&&"author" in item&&"person" in item&&
       "id" in item&&"message" in item&&"created_at" in item&&
       typeof item.id==="string"&&typeof item.author==="string"&&typeof item.person==="string"&&
       typeof item.message==="string"&&typeof item.created_at==="string"&&
-      roster.has(item.author)&&roster.has(item.person))
+      roster.has(item.author)&&roster.has(item.person)&&
+      (!("hidden" in item)||item.hidden!==true||item.author===session.name))
     return json({thanks:visible})
   }catch(error){
     return json({error:error instanceof Error?error.message:"Nie udało się pobrać Bohaterów."},statusOf(error))
@@ -65,7 +66,8 @@ export async function POST(request:NextRequest){
       const data=await classThanksService({action,actor:session.name,person,message:message.trim()})
       return json({thank:data.thank},201)
     }
-    if(action==="delete"||action==="report"){
+    if(action==="hide"&&session.name!=="ks. Michał")return json({error:"Brak dostępu"},403)
+    if(action==="delete"||action==="report"||action==="hide"){
       if(typeof id!=="string"||!idPattern.test(id))return json({error:"Błędny wpis"},400)
       if(action==="report"&&(typeof reason!=="string"||reason.length>500))
         return json({error:"Nieprawidłowe zgłoszenie"},400)
