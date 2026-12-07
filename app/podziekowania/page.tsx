@@ -6,7 +6,7 @@ import { useHeroesSession } from "../../components/heroes-session"
 import { sortedStudents } from "../../lib/students"
 
 type Recognition = {
-  id:string;author:string;person:string;message:string;created_at:string;deleted:boolean
+  id:string;author:string;person:string;message:string;created_at:string;deleted:boolean;hidden?:boolean
 }
 type Report = {
   id:string;thank_id:string;reporter:string;reason:string;created_at:string;reviewed_at:string|null
@@ -39,7 +39,7 @@ function formatDate(raw:string){
 }
 function canDelete(row:Recognition,name:string){
   return name==="ks. Michał" || (row.author===name &&
-    Date.now()-new Date(row.created_at).getTime()<=86400000)
+    (row.hidden===true||Date.now()-new Date(row.created_at).getTime()<=86400000))
 }
 function isRecent(row:Recognition){
   return Date.now()-new Date(row.created_at).getTime()<86400000
@@ -70,35 +70,42 @@ export default function BohaterowiePage(){
   },[])
   useEffect(()=>{
     let active=true
-    const controller=new AbortController()
-    const timeout=window.setTimeout(()=>controller.abort(),8500)
-    async function read(){
-      setLoading(true)
-      setLoadError("")
+    let controller:AbortController|null=null
+    async function read(initial=false){
+      if(controller)return
+      const request=new AbortController()
+      controller=request
+      const timeout=window.setTimeout(()=>request.abort(),8500)
+      if(initial){setLoading(true);setLoadError("")}
       try{
-        const response=await fetch("/api/thanks",{cache:"no-store",signal:controller.signal})
+        const response=await fetch("/api/thanks",{cache:"no-store",signal:request.signal})
         const data=await response.json()
         if(!response.ok)throw Error(data.error||"Nie udało się pobrać wyróżnień.")
         if(!active)return
         const rows=Array.isArray(data.thanks)?data.thanks as Recognition[]:[]
         setItems(rows)
         // Wyróżnienia stają się przeczytane dopiero po wejściu do Bohaterów.
-        const newest=rows.filter(row=>row.person===currentUser)
+        const newest=rows.filter(row=>!row.hidden&&row.person===currentUser)
           .sort((a,b)=>b.created_at.localeCompare(a.created_at))[0]
         if(newest)try{
           localStorage.setItem("sb_heroes_seen:"+currentUser,newest.created_at)
         }catch{/* Brak pamięci urządzenia nie blokuje modułu. */}
       }catch(error){
-        if(active)setLoadError(controller.signal.aborted?
+        if(active&&initial)setLoadError(request.signal.aborted?
           "Połączenie trwa zbyt długo. Spróbuj ponownie.":
           error instanceof Error?error.message:"Nie udało się pobrać Bohaterów.")
       }finally{
         window.clearTimeout(timeout)
-        if(active)setLoading(false)
+        controller=null
+        if(active&&initial)setLoading(false)
       }
     }
-    void read()
-    return()=>{active=false;controller.abort();window.clearTimeout(timeout)}
+    void read(true)
+    const refresh=()=>{if(document.visibilityState==="visible")void read()}
+    const timer=window.setInterval(refresh,15000)
+    window.addEventListener("focus",refresh)
+    document.addEventListener("visibilitychange",refresh)
+    return()=>{active=false;controller?.abort();window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}
   },[attempt,currentUser])
   useEffect(()=>{
     let active=true
@@ -125,24 +132,25 @@ export default function BohaterowiePage(){
   const thisMonth=monthKey(now)
   const prevDate=new Date(Date.UTC(now.getFullYear(),now.getMonth()-1,15,12))
   const lastMonth=monthKey(prevDate)
-  const thisMonthRows=useMemo(()=>items.filter(row=>monthKey(new Date(row.created_at))===thisMonth),
-    [items,thisMonth])
-  const previousCount=useMemo(()=>items.filter(row=>monthKey(new Date(row.created_at))===lastMonth).length,
-    [items,lastMonth])
+  const publicItems=useMemo(()=>items.filter(row=>!row.hidden),[items])
+  const thisMonthRows=useMemo(()=>publicItems.filter(row=>monthKey(new Date(row.created_at))===thisMonth),
+    [publicItems,thisMonth])
+  const previousCount=useMemo(()=>publicItems.filter(row=>monthKey(new Date(row.created_at))===lastMonth).length,
+    [publicItems,lastMonth])
   const currentCount=thisMonthRows.length
   const aim=previousCount+1
   const toRecord=Math.max(0,aim-currentCount)
   const uniquePeople=new Set(thisMonthRows.map(item=>item.person)).size
-  const ownCount=thisMonthRows.filter(item=>item.author===currentUser).length
-  const receivedCount=items.filter(item=>item.person===currentUser).length
-  const shown=useMemo(()=>items.filter(item=>view==="received"?item.person===currentUser:
+  const ownCount=items.filter(item=>item.author===currentUser&&monthKey(new Date(item.created_at))===thisMonth).length
+  const receivedCount=publicItems.filter(item=>item.person===currentUser).length
+  const shown=useMemo(()=>items.filter(item=>view==="received"?!item.hidden&&item.person===currentUser:
     view==="given"?item.author===currentUser:true),[items,view,currentUser])
   const weeklyStory=useMemo(()=>{
-    const recent=items.filter(item=>Date.now()-new Date(item.created_at).getTime()<90*86400000)
+    const recent=publicItems.filter(item=>Date.now()-new Date(item.created_at).getTime()<90*86400000)
     if(recent.length===0)return null
     const week=Math.floor(Date.now()/604800000)
     return recent[week%recent.length]
-  },[items])
+  },[publicItems])
 
   async function post(payload:Record<string,unknown>){
     const response=await fetch("/api/thanks",{
@@ -163,7 +171,7 @@ export default function BohaterowiePage(){
     try{
       const data=await post({action:"add",person,message:message.trim()})
       if(!data.thank||typeof data.thank.id!=="string")throw Error("Nie udało się potwierdzić zapisu.")
-      setItems(old=>[data.thank as Recognition,...old])
+      setItems(old=>[data.thank as Recognition,...old]);setAttempt(i=>i+1)
       void fetch("/api/world",{cache:"no-store"}).catch(()=>{})
       setDialog(false);setPerson("");setMessage("")
       setNotice("Dobry czyn trafił do Biuletynu. +1 morale dla Strefy B! ✳")
@@ -176,11 +184,25 @@ export default function BohaterowiePage(){
     if(!window.confirm("Usunąć to wyróżnienie?"))return
     try{
       await post({action:"delete",id:row.id})
-      setItems(old=>old.filter(item=>item.id!==row.id))
+      setItems(old=>old.filter(item=>item.id!==row.id));setAttempt(i=>i+1)
+      void fetch("/api/world",{cache:"no-store"}).catch(()=>{})
       setNotice("Wyróżnienie usunięte.")
     }catch(error){
       setNotice(error instanceof Error?error.message:"Nie udało się usunąć wyróżnienia.")
     }
+  }
+  async function hide(row:Recognition){
+    if(!isAdmin||row.hidden||busy)return
+    if(!window.confirm("Ukryć wpis przed klasą? Autor zachowa możliwość samodzielnego usunięcia, a morale zmniejszy się o 1."))return
+    setBusy(true)
+    try{
+      await post({action:"hide",id:row.id})
+      setItems(old=>old.flatMap(item=>item.id!==row.id?[item]:item.author===currentUser?[{...item,hidden:true}]:[]))
+      setAttempt(i=>i+1)
+      void fetch("/api/world",{cache:"no-store"}).catch(()=>{})
+      setNotice("Wpis ukryty. Jest widoczny tylko dla autora.")
+    }catch(error){setNotice(error instanceof Error?error.message:"Nie udało się ukryć wpisu.")}
+    finally{setBusy(false)}
   }
   async function report(row:Recognition){
     const reason=window.prompt("Co jest nieodpowiednie w tym wpisie? Uzasadnienie zobaczy tylko wychowawca.","")
@@ -207,7 +229,11 @@ export default function BohaterowiePage(){
     try{
       await post({action:"reviewReport",id:row.id,reviewAction:action})
       setReports(old=>old.filter(item=>item.id!==row.id))
-      if(action==="hide")setItems(old=>old.filter(item=>item.id!==row.thank_id))
+      if(action==="hide"){
+        setItems(old=>old.flatMap(item=>item.id!==row.thank_id?[item]:item.author===currentUser?[{...item,hidden:true}]:[]))
+        setAttempt(i=>i+1)
+        void fetch("/api/world",{cache:"no-store"}).catch(()=>{})
+      }
       setNotice(action==="hide"?"Wpis został ukryty.":"Zgłoszenie zamknięte.")
     }catch(error){setNotice(error instanceof Error?error.message:"Nie udało się rozpatrzyć zgłoszenia.")}
   }
@@ -295,13 +321,15 @@ export default function BohaterowiePage(){
             <div className="sb-heroes-card-body">
               <div className="sb-heroes-card-top">
                 <h2>{displayName(item.person)}</h2>
-                {isRecent(item)&&<span className="sb-heroes-new">Nowe</span>}
+                {item.hidden?<span className="sb-heroes-new" style={{background:"#f1eee8",color:"#665842"}}>Widoczny tylko dla Ciebie</span>:isRecent(item)&&<span className="sb-heroes-new">Nowe</span>}
               </div>
               <p className="sb-heroes-card-message">{item.message}</p>
+              {item.hidden&&<p className="sb-heroes-card-details">Wpis ukryty przez wychowawcę. Możesz go samodzielnie usunąć.</p>}
               <p className="sb-heroes-card-details">Zauważył(a): {displayName(item.author)} · {formatDate(item.created_at)}</p>
               <div className="sb-heroes-actions">
                 {canDelete(item,currentUser)&&<button type="button" onClick={()=>void remove(item)}>Usuń</button>}
-                {item.author!==currentUser && !isAdmin &&
+                {isAdmin&&!item.hidden&&<button type="button" disabled={busy} onClick={()=>void hide(item)}>Ukryj</button>}
+                {!item.hidden && item.author!==currentUser && !isAdmin &&
                   <button type="button" onClick={()=>void report(item)}>Zgłoś wpis</button>}
               </div>
             </div>
@@ -310,7 +338,7 @@ export default function BohaterowiePage(){
       }
 
       <div className="sb-heroes-bottom">
-        <p>W tym miesiącu dostrzegłeś(-aś) dobro {ownCount} razy. Limit: 7 wyróżnień, maksymalnie 2 dla tej samej osoby.</p>
+        <p>Wykorzystane wpisy w tym miesiącu: {ownCount}/7. Maksymalnie 2 dla tej samej osoby.</p>
         {isAdmin&&<button type="button" onClick={()=>void loadReports()}>
           {showReports?"Ukryj moderację":"Moderacja wpisów"} {reports.length>0?`(${reports.length})`:""}
         </button>}
