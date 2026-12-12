@@ -22,7 +22,7 @@ export function setStatus(s:Operation,status:Operation["status"],now:number):Ope
  return s
 }
 export function collect(s:Operation,index:number,amount:number,now:number):Operation{
- if(s.status==="idle"||s.status==="ended"||!Number.isSafeInteger(amount)||amount<=0)return s
+ if(s.status==="idle"||!Number.isSafeInteger(amount)||amount<=0)return s
  const t=s.teams[index];if(!t)return s
  const v=teamAt(t,elapsedAt(s,now));if(amount>v.stock)return s
  return {...s,teams:s.teams.map((x,i)=>i===index?{...x,stock:v.stock-amount,anchor:x.anchor+v.cycles*x.interval*1000}:x)}
