@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { habits } from "../../lib/bonsai-habits"
 import { BiostationPlot } from "../../components/biostation-plot"
 import { harvestBadges, RECOGNITION_THRESHOLD } from "../../lib/bonsai-rewards"
@@ -89,7 +90,7 @@ export default function BusolaPage() {
     <div style={{maxWidth:820,margin:"0 auto"}}>
       <header style={{margin:"5px 0 24px"}}>
         <p className="sb-small-label" style={{margin:"0 0 9px"}}>TWÓJ PUNKT WIDZENIA</p>
-        <h1 style={{margin:"0 0 8px",fontSize:38}}>🧭 Busola</h1>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:8}}><h1 style={{margin:0,fontSize:38}}>🧭 Busola</h1><Link href="/busola/gra" style={{background:"#315b49",color:"white",fontWeight:800,letterSpacing:".08em",padding:"12px 24px",borderRadius:12,textDecoration:"none"}}>GRA</Link></div>
         <p style={{color:"#617887",fontSize:17,lineHeight:1.65,margin:0}}>
           Wybierz ucznia: zobaczysz jego aktualne nawyki, regularność i zakończone wyzwania wymagające rozmowy.
         </p>
