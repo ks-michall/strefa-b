@@ -4,6 +4,8 @@ import Link from "next/link"
 import {loadSeason,type SeasonView,type SeasonEvent,type SeasonLocation,type ChemistryTask,type NextGoal,type AfterVote} from "../../lib/season-view"
 import {ChemistryMission} from "../../components/chemistry-mission"
 
+type SeasonWithAnnouncement=SeasonView & {announcement?:{title:string;food:number;text:string}|null}
+
 const time=(n:number)=>new Intl.DateTimeFormat("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(n))
 function GoalBoard({goal,totals,briefing}:{goal:NextGoal;totals:SeasonView["totals"];briefing?:AfterVote}){
  return <section aria-labelledby="sb-next-goal" style={{background:"#142630",border:"1px solid #41685a",borderRadius:18,padding:"18px 20px",margin:"16px 0 20px"}}>
@@ -79,7 +81,7 @@ function EventCard({e,busy,act,now,chemistry,briefingInGoal}:{e:SeasonEvent;busy
  </div></article>
 }
 export default function BezdrozaPage(){
- const [view,setView]=useState<SeasonView|null>(null)
+ const [view,setView]=useState<SeasonWithAnnouncement|null>(null)
  const [error,setError]=useState("")
  const [busy,setBusy]=useState(false)
  const [now,setNow]=useState(Date.now())
@@ -94,6 +96,7 @@ export default function BezdrozaPage(){
  {error&&<div className="sb-season-error" role="alert">{error} <button type="button" onClick={()=>void refresh()}>Ponów</button></div>}
  {!view?<p>Łączymy się ze Strefą B…</p>:<>
  <div className="sb-season-resources"><div><small>ŻYWNOŚĆ</small><strong>{view.totals.food}</strong></div><div><small>MORALE</small><strong>{view.totals.morale}</strong></div><div><small>ODKRYTE MIEJSCA</small><strong>{view.locations.length}</strong></div></div>
+ {view.announcement&&<article className="sb-season-card" aria-label="Raport operacyjny"><div className="sb-season-card-body"><p className="sb-season-kicker">RAPORT OPERACYJNY / IV ZMIANA</p><h2>{view.announcement.title}<span className="sb-green-dot">.</span></h2><p style={{color:"#c5ef9b",fontSize:24,fontWeight:700}}>+{view.announcement.food} żywności</p><p>{view.announcement.text}</p></div></article>}
  {!view.prolog?<p>Odprawa rozpocznie się 2 grudnia o 9:30.</p>:<>
  {view.nextGoal&&<GoalBoard goal={view.nextGoal} totals={view.totals} briefing={view.events.find(e=>e.id===view.current)?.afterVote}/> }
  <nav className="sb-season-tabs" aria-label="Widok Bezdroży">{([["events","Wydarzenia"],["map","Mapa"],["journal","Mój dziennik"]] as const).map(([id,label])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
